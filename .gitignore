@@ -9,6 +9,7 @@ frontend/.packages
 backend/vendor/
 backend/tmp/
 backend/bin/
+backend/api
 
 # Environment
 .env
