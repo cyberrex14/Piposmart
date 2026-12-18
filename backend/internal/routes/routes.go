@@ -11,6 +11,7 @@ import (
 	servicemodule "pipo/backend/internal/modules/service"
 	transactionmodule "pipo/backend/internal/modules/transaction"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -18,6 +19,29 @@ import (
 func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	router := gin.Default()
 
+	// CORS Configuration
+	router.Use(cors.New(cors.Config{
+		AllowOrigins: []string{
+			"http://localhost:8080",
+			"http://127.0.0.1:8080",
+		},
+		AllowMethods: []string{
+			"GET",
+			"POST",
+			"PUT",
+			"PATCH",
+			"OPTIONS",
+		},
+		AllowHeaders: []string{
+			"Origin",
+			"Content-Type",
+			"Accept",
+			"Authorization",
+		},
+		AllowCredentials: false,
+	}))
+
+	// Authentication Module
 	authRepository := auth.NewRepository(db)
 	authService := auth.NewService(
 		authRepository,
@@ -26,26 +50,30 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	)
 	authHandler := auth.NewHandler(authService)
 
+	// Customer Module
 	customerRepository := customer.NewRepository(db)
 	customerService := customer.NewService(customerRepository)
 	customerHandler := customer.NewHandler(customerService)
 
+	// Service Module
 	serviceRepository := servicemodule.NewRepository(db)
 	serviceService := servicemodule.NewService(serviceRepository)
 	serviceHandler := servicemodule.NewHandler(serviceService)
 
+	// Dashboard Module
 	dashboardRepository := dashboard.NewRepository(db)
 	dashboardService := dashboard.NewService(dashboardRepository)
 	dashboardHandler := dashboard.NewHandler(dashboardService)
 
-	// Transaction
+	// Transaction Module
 	transactionRepository := transactionmodule.NewRepository(db)
 	transactionService := transactionmodule.NewService(transactionRepository)
 	transactionHandler := transactionmodule.NewHandler(transactionService)
 
+	// API Routes
 	api := router.Group("/api/v1")
 	{
-		// Public endpoints
+		// Public Endpoints
 		api.GET("/health", func(c *gin.Context) {
 			c.JSON(http.StatusOK, gin.H{
 				"success": true,
@@ -55,10 +83,11 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 
 		api.POST("/auth/login", authHandler.Login)
 
-		// Protected endpoints
+		// Protected Endpoints
 		protected := api.Group("")
 		protected.Use(middleware.AuthMiddleware(cfg.JWTSecret))
 
+		// Authentication
 		protected.GET("/auth/me", authHandler.Me)
 
 		// Customers
