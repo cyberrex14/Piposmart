@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
@@ -36,11 +35,8 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController emailController =
-      TextEditingController();
-
-  final TextEditingController passwordController =
-      TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   final AuthService _authService = AuthService();
 
@@ -73,7 +69,14 @@ class _LoginPageState extends State<LoginPage> {
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (context) => const DashboardPage(),
+          builder: (dashboardContext) => DashboardPage(
+            onLogout: () {
+              Navigator.of(dashboardContext).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginPage()),
+                (route) => false,
+              );
+            },
+          ),
         ),
       );
     } catch (e) {
@@ -110,9 +113,7 @@ class _LoginPageState extends State<LoginPage> {
                 color: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24),
-                  side: const BorderSide(
-                    color: Color(0xFFEAEAEA),
-                  ),
+                  side: const BorderSide(color: Color(0xFFEAEAEA)),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(32),
@@ -122,7 +123,6 @@ class _LoginPageState extends State<LoginPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SizedBox(height: 12),
-
                         Center(
                           child: Container(
                             width: 68,
@@ -138,9 +138,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 20),
-
                         const Text(
                           'PipoSmart',
                           textAlign: TextAlign.center,
@@ -150,9 +148,7 @@ class _LoginPageState extends State<LoginPage> {
                             color: PipoSmartApp.darkText,
                           ),
                         ),
-
                         const SizedBox(height: 8),
-
                         const Text(
                           'Laundry Management System',
                           textAlign: TextAlign.center,
@@ -161,9 +157,7 @@ class _LoginPageState extends State<LoginPage> {
                             color: AppTheme.secondaryText,
                           ),
                         ),
-
                         const SizedBox(height: 36),
-
                         const Text(
                           'Selamat Datang',
                           style: TextStyle(
@@ -172,9 +166,7 @@ class _LoginPageState extends State<LoginPage> {
                             color: PipoSmartApp.darkText,
                           ),
                         ),
-
                         const SizedBox(height: 8),
-
                         const Text(
                           'Silakan masuk untuk mengelola operasional laundry.',
                           style: TextStyle(
@@ -182,9 +174,7 @@ class _LoginPageState extends State<LoginPage> {
                             color: AppTheme.secondaryText,
                           ),
                         ),
-
                         const SizedBox(height: 28),
-
                         const Text(
                           'Email',
                           style: TextStyle(
@@ -192,9 +182,7 @@ class _LoginPageState extends State<LoginPage> {
                             fontSize: 14,
                           ),
                         ),
-
                         const SizedBox(height: 10),
-
                         TextFormField(
                           controller: emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -208,18 +196,15 @@ class _LoginPageState extends State<LoginPage> {
                               return 'Email wajib diisi';
                             }
 
-                            if (!RegExp(
-                              r'^[^@]+@[^@]+\.[^@]+$',
-                            ).hasMatch(value.trim())) {
+                            if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$')
+                                .hasMatch(value.trim())) {
                               return 'Format email tidak valid';
                             }
 
                             return null;
                           },
                         ),
-
                         const SizedBox(height: 20),
-
                         const Text(
                           'Password',
                           style: TextStyle(
@@ -227,9 +212,7 @@ class _LoginPageState extends State<LoginPage> {
                             fontSize: 14,
                           ),
                         ),
-
                         const SizedBox(height: 10),
-
                         TextFormField(
                           controller: passwordController,
                           obscureText: obscurePassword,
@@ -259,9 +242,7 @@ class _LoginPageState extends State<LoginPage> {
                           },
                           onFieldSubmitted: (_) => handleLogin(),
                         ),
-
                         const SizedBox(height: 28),
-
                         SizedBox(
                           height: 52,
                           child: FilledButton(
@@ -291,9 +272,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                           ),
                         ),
-
                         const SizedBox(height: 28),
-
                         const Text(
                           'PipoSmart © 2026',
                           textAlign: TextAlign.center,

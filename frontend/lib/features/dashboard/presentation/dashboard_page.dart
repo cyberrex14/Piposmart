@@ -7,9 +7,13 @@ import '../../services/presentation/services_page.dart';
 import '../../transactions/data/transaction_service.dart';
 import '../../transactions/domain/transaction_model.dart';
 import '../../transactions/presentation/transactions_page.dart';
+import '../../status/presentation/status_page.dart';
+import '../../account/presentation/account_page.dart';
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  final VoidCallback onLogout;
+
+  const DashboardPage({super.key, required this.onLogout});
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -18,11 +22,13 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   int _selectedIndex = 0;
 
-  final List<Widget> _pages = const [
-    DashboardContent(),
-    CustomersPage(),
-    ServicesPage(),
-    TransactionsPage(),
+  late final List<Widget> _pages = [
+    DashboardContent(onNavigate: _selectPage),
+    const CustomersPage(),
+    const ServicesPage(),
+    const TransactionsPage(),
+    const StatusPage(),
+    AccountPage(onLogout: widget.onLogout),
   ];
 
   void _selectPage(int index) {
@@ -35,35 +41,79 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isMobile = constraints.maxWidth < 700;
+    final isMobile = MediaQuery.sizeOf(context).width < 700;
 
-          return Row(
-            children: [
-              if (!isMobile)
-                DashboardSidebar(
-                  selectedIndex: _selectedIndex,
-                  onItemSelected: _selectPage,
+    // Urutan navigasi mobile: Beranda, Transaksi, Status, Pelanggan, Layanan.
+    // Nilainya mengacu pada index halaman yang sudah ada di _pages.
+    const mobileNavigationIndexes = [0, 3, 4, 1, 2];
+    final selectedMobileIndex = mobileNavigationIndexes.indexOf(_selectedIndex);
+
+    return Scaffold(
+      body: Row(
+        children: [
+          if (!isMobile)
+            DashboardSidebar(
+              selectedIndex: _selectedIndex,
+              onItemSelected: _selectPage,
+              onLogout: widget.onLogout,
+            ),
+          Expanded(
+            child: Column(
+              children: [
+                DashboardHeader(
+                  isMobile: isMobile,
+                  onProfileTap: () => _selectPage(5),
                 ),
-              Expanded(
-                child: Column(
-                  children: [
-                    DashboardHeader(isMobile: isMobile),
-                    Expanded(
-                      child: IndexedStack(
-                        index: _selectedIndex,
-                        children: _pages,
-                      ),
-                    ),
-                  ],
+                Expanded(
+                  child: IndexedStack(index: _selectedIndex, children: _pages),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            ),
+          ),
+        ],
       ),
+      bottomNavigationBar: isMobile
+          ? BottomNavigationBar(
+              currentIndex: selectedMobileIndex < 0 ? 0 : selectedMobileIndex,
+              onTap: (index) {
+                _selectPage(mobileNavigationIndexes[index]);
+              },
+              type: BottomNavigationBarType.fixed,
+              backgroundColor: Colors.white,
+              selectedItemColor: AppTheme.primaryRed,
+              unselectedItemColor: AppTheme.secondaryText,
+              selectedFontSize: 12,
+              unselectedFontSize: 11,
+              showUnselectedLabels: true,
+              items: const [
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.home_outlined),
+                  activeIcon: Icon(Icons.home),
+                  label: 'Beranda',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.receipt_long_outlined),
+                  activeIcon: Icon(Icons.receipt_long),
+                  label: 'Transaksi',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.track_changes_outlined),
+                  activeIcon: Icon(Icons.track_changes),
+                  label: 'Status',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.people_outline),
+                  activeIcon: Icon(Icons.people),
+                  label: 'Pelanggan',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.local_laundry_service_outlined),
+                  activeIcon: Icon(Icons.local_laundry_service),
+                  label: 'Layanan',
+                ),
+              ],
+            )
+          : null,
     );
   }
 }
@@ -73,7 +123,9 @@ class _DashboardPageState extends State<DashboardPage> {
 // ==========================================
 
 class DashboardContent extends StatelessWidget {
-  const DashboardContent({super.key});
+  final ValueChanged<int> onNavigate;
+
+  const DashboardContent({super.key, required this.onNavigate});
 
   @override
   Widget build(BuildContext context) {
@@ -95,11 +147,121 @@ class DashboardContent extends StatelessWidget {
             'Ringkasan operasional laundry hari ini.',
             style: TextStyle(color: AppTheme.secondaryText),
           ),
+          const SizedBox(height: 24),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppTheme.lightRed,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hai, Administrator!',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryRed,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Selamat bekerja. Kelola operasional '
+                  'laundry dengan mudah melalui PipoSmart.',
+                  style: TextStyle(color: AppTheme.darkText, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 28),
           const DashboardStatistics(),
           const SizedBox(height: 28),
+          const Text(
+            'Menu Pintasan',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.darkText,
+            ),
+          ),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 600 ? 3 : 2;
+
+              return GridView.count(
+                crossAxisCount: columns,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.5,
+                children: [
+                  DashboardShortcut(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'Transaksi',
+                    onTap: () => onNavigate(3),
+                  ),
+                  DashboardShortcut(
+                    icon: Icons.people_outline,
+                    title: 'Pelanggan',
+                    onTap: () => onNavigate(1),
+                  ),
+                  DashboardShortcut(
+                    icon: Icons.local_laundry_service_outlined,
+                    title: 'Layanan',
+                    onTap: () => onNavigate(2),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 28),
           const RecentTransactions(),
         ],
+      ),
+    );
+  }
+}
+
+class DashboardShortcut extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  const DashboardShortcut({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 30, color: AppTheme.primaryRed),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.darkText,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -112,11 +274,13 @@ class DashboardContent extends StatelessWidget {
 class DashboardSidebar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
+  final VoidCallback onLogout;
 
   const DashboardSidebar({
     super.key,
     required this.selectedIndex,
     required this.onItemSelected,
+    required this.onLogout,
   });
 
   @override
@@ -191,14 +355,22 @@ class DashboardSidebar extends StatelessWidget {
           ),
 
           SidebarItem(
+            icon: Icons.track_changes_outlined,
+            title: 'Status',
+            selected: selectedIndex == 4,
+            onTap: () => onItemSelected(4),
+          ),
+
+          SidebarItem(
             icon: Icons.person_outline,
-            title: 'Profil',
-            onTap: () {},
+            title: 'Akun',
+            selected: selectedIndex == 5,
+            onTap: () => onItemSelected(5),
           ),
 
           const Spacer(),
           const Divider(),
-          SidebarItem(icon: Icons.logout, title: 'Keluar', onTap: () {}),
+          SidebarItem(icon: Icons.logout, title: 'Keluar', onTap: onLogout),
           const SizedBox(height: 16),
         ],
       ),
@@ -259,8 +431,13 @@ class SidebarItem extends StatelessWidget {
 
 class DashboardHeader extends StatelessWidget {
   final bool isMobile;
+  final VoidCallback onProfileTap;
 
-  const DashboardHeader({super.key, this.isMobile = false});
+  const DashboardHeader({
+    super.key,
+    this.isMobile = false,
+    required this.onProfileTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -278,9 +455,13 @@ class DashboardHeader extends StatelessWidget {
           const Spacer(),
           const Icon(Icons.notifications_none, color: AppTheme.secondaryText),
           const SizedBox(width: 20),
-          const CircleAvatar(
-            backgroundColor: AppTheme.lightRed,
-            child: Icon(Icons.person, color: AppTheme.primaryRed),
+          IconButton(
+            tooltip: 'Akun',
+            onPressed: onProfileTap,
+            icon: const CircleAvatar(
+              backgroundColor: AppTheme.lightRed,
+              child: Icon(Icons.person, color: AppTheme.primaryRed),
+            ),
           ),
           const SizedBox(width: 10),
           if (!isMobile)

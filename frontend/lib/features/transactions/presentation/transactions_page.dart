@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../data/transaction_service.dart';
 import '../domain/transaction_model.dart';
 import 'widgets/transaction_form_dialog.dart';
+import 'transaction_detail_page.dart';
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
@@ -79,6 +80,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
   }
 
+  void _openTransactionDetail(TransactionModel transaction) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            TransactionDetailPage(transactionId: transaction.id),
+      ),
+    ).then((_) {
+      if (mounted) {
+        _loadTransactions();
+      }
+    });
+  }
+
   List<TransactionModel> get _filteredTransactions {
     final keyword = _searchController.text.toLowerCase();
 
@@ -114,7 +129,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   String _statusLabel(String status) {
-    switch (status) {
+    switch (status.toLowerCase()) {
       case 'pending':
         return 'Menunggu';
       case 'processing':
@@ -131,71 +146,24 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Color _statusColor(String status) {
-    switch (status) {
+    switch (status.toLowerCase()) {
       case 'completed':
         return Colors.green;
       case 'processing':
+        return Colors.blue;
       case 'ready':
-        return Colors.orange;
+        return Colors.teal;
       case 'cancelled':
         return Colors.grey;
       default:
-        return AppTheme.primaryRed;
+        return Colors.orange;
     }
   }
 
-  Widget _buildSummaryCard(String title, int value, IconData icon) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(icon, color: AppTheme.primaryRed, size: 28),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value.toString(),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.darkText,
-                    ),
-                  ),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.secondaryText,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(String status) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: _statusColor(status).withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        _statusLabel(status),
-        style: TextStyle(
-          color: _statusColor(status),
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
+  double _getPaidAmount(TransactionModel transaction) {
+    return transaction.payments
+        .where((payment) => payment.paymentStatus.toLowerCase() == 'success')
+        .fold<double>(0, (total, payment) => total + payment.amount);
   }
 
   Widget _buildPageHeader() {
@@ -208,14 +176,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Manajemen Transaksi',
+                'Transaksi',
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: 26,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.darkText,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               const Text(
                 'Kelola pesanan dan pembayaran laundry.',
                 style: TextStyle(color: AppTheme.secondaryText),
@@ -233,7 +201,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Manajemen Transaksi',
+                    'Transaksi',
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
@@ -269,28 +237,45 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
-  Widget _buildStatusFilter() {
-    return DropdownButtonFormField<String>(
-      initialValue: _selectedStatus,
-      decoration: const InputDecoration(
-        labelText: 'Filter status',
-        border: OutlineInputBorder(),
+  Widget _buildStatusTabs() {
+    const statuses = [
+      ('all', 'Semua'),
+      ('pending', 'Menunggu'),
+      ('processing', 'Diproses'),
+      ('ready', 'Siap Diambil'),
+      ('completed', 'Selesai'),
+      ('cancelled', 'Dibatalkan'),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: statuses.map((item) {
+          final selected = _selectedStatus == item.$1;
+
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(item.$2),
+              selected: selected,
+              onSelected: (_) {
+                setState(() {
+                  _selectedStatus = item.$1;
+                });
+              },
+              selectedColor: AppTheme.lightRed,
+              labelStyle: TextStyle(
+                color: selected ? AppTheme.primaryRed : AppTheme.darkText,
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+              ),
+              side: BorderSide(
+                color: selected ? AppTheme.primaryRed : AppTheme.border,
+              ),
+              showCheckmark: false,
+            ),
+          );
+        }).toList(),
       ),
-      items: const [
-        DropdownMenuItem(value: 'all', child: Text('Semua Status')),
-        DropdownMenuItem(value: 'pending', child: Text('Menunggu')),
-        DropdownMenuItem(value: 'processing', child: Text('Diproses')),
-        DropdownMenuItem(value: 'ready', child: Text('Siap Diambil')),
-        DropdownMenuItem(value: 'completed', child: Text('Selesai')),
-        DropdownMenuItem(value: 'cancelled', child: Text('Dibatalkan')),
-      ],
-      onChanged: (value) {
-        if (value != null) {
-          setState(() {
-            _selectedStatus = value;
-          });
-        }
-      },
     );
   }
 
@@ -307,62 +292,202 @@ class _TransactionsPageState extends State<TransactionsPage> {
           },
           icon: const Icon(Icons.clear),
         ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
       onChanged: (_) => setState(() {}),
     );
   }
 
-  Widget _buildTransactionTable(List<TransactionModel> transactions) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        headingRowColor: WidgetStateProperty.all(AppTheme.lightRed),
-        columns: const [
-          DataColumn(label: Text('Kode Pesanan')),
-          DataColumn(label: Text('Pelanggan')),
-          DataColumn(label: Text('Tanggal')),
-          DataColumn(label: Text('Total')),
-          DataColumn(label: Text('Status')),
-          DataColumn(label: Text('Aksi')),
-        ],
-        rows: transactions.map((transaction) {
-          return DataRow(
-            cells: [
-              DataCell(Text(transaction.orderCode)),
-              DataCell(Text('#${transaction.customerId}')),
-              DataCell(Text(_formatDate(transaction.orderDate))),
-              DataCell(Text(_formatRupiah(transaction.totalAmount))),
-              DataCell(_buildStatusBadge(transaction.status)),
-              DataCell(
-                IconButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Detail transaksi akan diaktifkan pada tahap berikutnya.',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.visibility_outlined,
-                    color: AppTheme.primaryRed,
-                  ),
-                  tooltip: 'Detail transaksi',
-                ),
-              ),
-            ],
-          );
-        }).toList(),
+  Widget _buildPaymentBadge(TransactionModel transaction) {
+    final paid = _getPaidAmount(transaction);
+    final remaining = transaction.totalAmount - paid;
+    final isPaid = remaining <= 0;
+
+    final label = isPaid
+        ? 'Lunas'
+        : paid > 0
+        ? 'DP'
+        : 'Belum Bayar';
+
+    final color = isPaid
+        ? Colors.green
+        : paid > 0
+        ? Colors.orange
+        : Colors.grey;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
 
-  Widget _buildTransactionContent(
-    List<TransactionModel> transactions,
-    int completed,
-  ) {
+  Widget _buildStatusBadge(String status) {
+    final color = _statusColor(status);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        _statusLabel(status),
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTransactionCard(TransactionModel transaction) {
+    final paidAmount = _getPaidAmount(transaction);
+    final remaining = (transaction.totalAmount - paidAmount)
+        .clamp(0.0, double.infinity)
+        .toDouble();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppTheme.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _openTransactionDetail(transaction),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.receipt_long_outlined,
+                    color: AppTheme.primaryRed,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      transaction.orderCode,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: AppTheme.darkText,
+                      ),
+                    ),
+                  ),
+                  _buildStatusBadge(transaction.status),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.person_outline,
+                    size: 17,
+                    color: AppTheme.secondaryText,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Pelanggan #${transaction.customerId}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.secondaryText,
+                    ),
+                  ),
+                  const Spacer(),
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 14,
+                    color: AppTheme.secondaryText,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _formatDate(transaction.orderDate),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.secondaryText,
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Total Tagihan',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _formatRupiah(transaction.totalAmount),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: AppTheme.darkText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _buildPaymentBadge(transaction),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Sisa ${_formatRupiah(remaining)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.secondaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _openTransactionDetail(transaction),
+                  icon: const Icon(Icons.visibility_outlined, size: 17),
+                  label: const Text('Lihat Detail'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.primaryRed,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTransactionContent(List<TransactionModel> transactions) {
     if (_isLoading) {
       return const Center(
         child: Padding(
@@ -374,15 +499,24 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     if (_errorMessage != null) {
       return Center(
-        child: Column(
-          children: [
-            Text(_errorMessage!, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _loadTransactions,
-              child: const Text('Coba Lagi'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              const Icon(
+                Icons.error_outline,
+                color: AppTheme.primaryRed,
+                size: 32,
+              ),
+              const SizedBox(height: 10),
+              Text(_errorMessage!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _loadTransactions,
+                child: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -396,7 +530,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       );
     }
 
-    return _buildTransactionTable(transactions);
+    return Column(children: transactions.map(_buildTransactionCard).toList());
   }
 
   @override
@@ -411,119 +545,120 @@ class _TransactionsPageState extends State<TransactionsPage> {
         .where((e) => e.status == 'completed')
         .length;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildPageHeader(),
+    return RefreshIndicator(
+      onRefresh: _loadTransactions,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildPageHeader(),
+            const SizedBox(height: 24),
 
-          const SizedBox(height: 24),
-
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 850
-                  ? 3
-                  : constraints.maxWidth >= 500
-                  ? 2
-                  : 1;
-
-              return GridView.count(
-                crossAxisCount: columns,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: columns == 1 ? 4 : 2.4,
-                children: [
-                  _buildSummaryCard(
-                    'Total Transaksi',
-                    _transactions.length,
-                    Icons.receipt_long_outlined,
+            Row(
+              children: [
+                Expanded(
+                  child: _buildSummaryItem(
+                    'Menunggu',
+                    pending,
+                    Colors.orange,
+                    Icons.hourglass_empty,
                   ),
-                  _buildSummaryCard('Menunggu', pending, Icons.hourglass_empty),
-                  _buildSummaryCard(
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildSummaryItem(
                     'Diproses',
                     processing,
+                    Colors.blue,
                     Icons.local_laundry_service_outlined,
                   ),
-                ],
-              );
-            },
-          ),
-
-          const SizedBox(height: 24),
-
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Daftar Pesanan',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.darkText,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: _isLoading ? null : _loadTransactions,
-                        icon: const Icon(Icons.refresh),
-                        tooltip: 'Muat ulang',
-                      ),
-                    ],
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildSummaryItem(
+                    'Selesai',
+                    completed,
+                    Colors.green,
+                    Icons.check_circle_outline,
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
 
-                  const SizedBox(height: 16),
+            _buildSearchField(),
+            const SizedBox(height: 16),
 
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < 550) {
-                        return Column(
-                          children: [
-                            _buildSearchField(),
-                            const SizedBox(height: 12),
-                            _buildStatusFilter(),
-                          ],
-                        );
-                      }
+            _buildStatusTabs(),
+            const SizedBox(height: 20),
 
-                      return Row(
-                        children: [
-                          Expanded(child: _buildSearchField()),
-                          const SizedBox(width: 12),
-                          Expanded(child: _buildStatusFilter()),
-                        ],
-                      );
-                    },
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  _buildTransactionContent(transactions, completed),
-
-                  const SizedBox(height: 12),
-
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      '${transactions.length} transaksi ditampilkan'
-                      ' • $completed selesai',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.secondaryText,
-                      ),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Daftar Pesanan',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.darkText,
                     ),
                   ),
-                ],
-              ),
+                ),
+                Text(
+                  '${transactions.length} transaksi',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.secondaryText,
+                  ),
+                ),
+                IconButton(
+                  onPressed: _isLoading ? null : _loadTransactions,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Muat ulang',
+                ),
+              ],
             ),
+            const SizedBox(height: 12),
+
+            _buildTransactionContent(transactions),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryItem(
+    String title,
+    int value,
+    Color color,
+    IconData icon,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 6),
+          Text(
+            value.toString(),
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10, color: AppTheme.secondaryText),
           ),
         ],
       ),
